@@ -6,14 +6,14 @@ const server = http.createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 4000 });
 app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
 
-const waiting = new Map();   // বিষয় অনুযায়ী অপেক্ষমাণ
+let waiting = null;
 const online = () => io.emit('online', io.engine.clientsCount);
 // প্রয়োজনমতো শব্দ যোগ করুন
 const rude = /(\bf+u+c+k|\bsex|\bnude|\bporn|চোদ|মাগি|খানকি|বাল\s*ছাল|বোকাচ|সেক্স)/i;
 const blocked = /(https?:|www\.|\.com|(?:[0-9০-৯][\s-]?){10,})/i;
 
 function leave(s) {
-  if (waiting.get(s.room) === s) waiting.delete(s.room);
+  if (waiting === s) waiting = null;
   if (s.partner) {
     s.partner.emit('left');
     s.partner.partner = null;
@@ -22,19 +22,18 @@ function leave(s) {
 }
 
 io.on('connection', s => {
+  console.log('VISIT', s.id);
   online();
   s.last = 0;
-  s.on('find', room => {
+  s.on('find', () => {
     leave(s);
-    s.room = ['সাধারণ গল্প','পড়াশোনা','খেলাধুলা','খাবার ও ঘোরাঘুরি'].includes(room) ? room : 'সাধারণ গল্প';
     s.log = null;
-    const p = waiting.get(s.room);
-    if (p && p.connected) {
-      waiting.delete(s.room);
+    if (waiting && waiting.connected) {
+      const p = waiting; waiting = null;
       s.partner = p; p.partner = s;
-      s.log = p.log = [];           // শুধু মেমরিতে, রিপোর্টের জন্য
+      s.log = p.log = [];
       s.emit('matched'); p.emit('matched');
-    } else waiting.set(s.room, s);
+    } else waiting = s;
   });
   s.on('msg', text => {
     if (!s.partner || typeof text !== 'string') return;
