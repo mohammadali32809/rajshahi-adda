@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>রাজশাহী আড্ডা</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@700&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f8f4;--ink:#17352b;--card:#fff;--mango:#f5b82e;--leaf:#1f6b4a}
+@media(prefers-color-scheme:dark){:root{--bg:#10201b;--ink:#e8f2ec;--card:#1b312a;--leaf:#3f9a70}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px 'Hind Siliguri',sans-serif}
+main{max-width:520px;margin:auto;height:100dvh;display:flex;flex-direction:column;padding:16px;gap:10px}
+h1{font:700 2.4rem 'Baloo Da 2',sans-serif;margin:0;border-bottom:6px solid var(--mango)}
+button,input,select{font:inherit;border-radius:10px;padding:10px 14px;border:1px solid var(--leaf)}
+button{background:var(--leaf);color:#fff;cursor:pointer}
+button:disabled{opacity:.5}
+#log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.m{background:var(--card);padding:8px 12px;border-radius:14px;max-width:80%;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:var(--mango);color:#222}
+.n{align-self:center;opacity:.7;font-size:.9rem}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+input{flex:1;min-width:0;background:var(--card);color:var(--ink)}
+[hidden]{display:none!important}
+h1{text-align:center;border:0;color:var(--leaf)}
+body{background:radial-gradient(circle at 50% -10%,#f5b82e55,transparent 55%),var(--bg)}
+#rules{background:var(--card);padding:16px;border-radius:24px;border-top:5px solid #a8326b;overflow-y:auto;min-height:0}
+#start{width:100%;background:#a8326b;border-color:#a8326b;font-weight:600;border-radius:30px}
+#online{text-align:center}
+.m{animation:pop .2s}@keyframes pop{from{transform:scale(.9)}}
+@media(prefers-reduced-motion:reduce){.m{animation:none}}
+</style></head><body><main>
+<svg width="128" height="112" viewBox="0 0 128 112" role="img" aria-label="রাজশাহী আড্ডা: আম, রেশম ও মেসেজ" style="flex:none;align-self:center"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#f27a1a"/></linearGradient></defs><path d="M66 18c28-3 46 17 42 43-4 27-31 43-55 37L32 108l5-20C19 75 17 52 31 36c10-11 21-9 35-18z" fill="url(#g)"/><path d="M66 19q-2-10 5-15" fill="none" stroke="#6b4a1f" stroke-width="4" stroke-linecap="round"/><path d="M70 11q16-14 32-3-15 14-32 3z" fill="#1f8a55"/><g fill="#fff"><circle cx="46" cy="60" r="5.5"/><circle cx="64" cy="60" r="5.5"/><circle cx="82" cy="60" r="5.5"/></g><path d="M8 66c22 26 74 30 112-18" fill="none" stroke="#a8326b" stroke-width="7" stroke-linecap="round"/><path d="M9 72c24 26 76 28 112-17" fill="none" stroke="#e58ab4" stroke-width="2"/></svg>
+<h1>রাজশাহী আড্ডা</h1>
+<section id="rules">
+<p>রাজশাহীর অচেনা কারও সাথে গল্প করুন। সাইনআপ লাগে না।</p>
+<ul><li>শুধু ১৮ বছর বা তার বেশি</li><li>গালি, হয়রানি ও অশ্লীলতা নিষেধ</li><li>ফোন নম্বর, ঠিকানা বা আইডি দেবেন না</li><li>রিপোর্ট করলে ঐ চ্যাটের শেষ ২০টি মেসেজ পর্যালোচনার জন্য রাখা হয়</li></ul>
+<p><label><input type="checkbox" id="ok"> আমার বয়স ১৮+, নিয়ম মানছি</label></p>
+<button id="start" disabled>আড্ডা শুরু করুন</button>
+</section>
+<div id="online"></div>
+<button id="invite">বন্ধুকে ডাকুন</button>
+<div id="quiz" class="m" hidden style="max-width:100%"><b id="q"></b><div class="row" id="opts"></div><div id="res"></div></div>
+<div id="log" hidden></div>
+<div class="row" id="tools" hidden><button id="next">পরের জন</button><button id="ask">প্রশ্ন দিন</button><button id="report">রিপোর্ট</button><button id="stop">শেষ করুন</button></div>
+<form class="row" id="form" hidden><input id="text" maxlength="500" placeholder="মেসেজ লিখুন" autocomplete="off"><button>পাঠান</button></form>
+</main>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const s = io(), $ = id => document.getElementById(id);
+function add(t, c) {
+  const d = document.createElement('div');
+  d.className = c; d.textContent = t; $('log').append(d);
+  $('log').scrollTop = $('log').scrollHeight;
+}
+function find() { $('log').textContent = ''; add('কাউকে খোঁজা হচ্ছে…', 'n'); s.emit('find'); }
+$('ok').onchange = () => $('start').disabled = !$('ok').checked;
+$('start').onclick = () => {
+  $('rules').hidden = true;
+  ['log','tools','form'].forEach(i => $(i).hidden = false);
+  find();
+};
+$('next').onclick = find;
+const qs = ['পদ্মার পাড়ে বিকেল কাটাতে কেমন লাগে?','রাজশাহীর কোন আম আপনার সবচেয়ে প্রিয়?','সাহেব বাজারে গেলে কী খান?','রাজশাহীর শীত নাকি গরম, কোনটা বেশি কষ্টের?'];
+$('ask').onclick = () => $('text').value = qs[Math.floor(Math.random() * qs.length)];
+$('report').onclick = () => s.emit('report');
+$('stop').onclick = () => { s.emit('stop'); add('আড্ডা শেষ হয়েছে।', 'n'); };
+$('form').onsubmit = e => { e.preventDefault(); s.emit('msg', $('text').value); $('text').value = ''; };
+s.on('online', n => $('online').textContent = 'অনলাইনে ' + n.toLocaleString('bn-BD') + ' জন');
+s.on('matched', () => { $('log').textContent = ''; add('একজনকে পাওয়া গেছে। সালাম দিন!', 'n'); });
+s.on('msg', t => add(t, 'm'));
+s.on('sent', t => add(t, 'm me'));
+s.on('note', t => add(t, 'n'));
+s.on('left', () => add('অপর পাশের জন চলে গেছেন।', 'n'));
+s.on('disconnect', () => add('সংযোগ বিচ্ছিন্ন। "পরের জন" চাপুন।', 'n'));
+const quiz = [
+  ['রাজশাহী কোন নদীর তীরে?', ['পদ্মা','মেঘনা','সুরমা'], 0],
+  ['রাজশাহী কোন কাপড়ের জন্য বিখ্যাত?', ['রেশম','জামদানি','খাদি'], 0],
+  ['রাজশাহী বিশ্ববিদ্যালয় কবে প্রতিষ্ঠিত?', ['১৯২১','১৯৫৩','১৯৬৬'], 1],
+  ['বরেন্দ্র গবেষণা জাদুঘর কোন শহরে?', ['বগুড়া','নাটোর','রাজশাহী'], 2]
+];
+let qi = 0;
+function ask() {
+  const [q, o, c] = quiz[qi++ % quiz.length];
+  $('q').textContent = 'অপেক্ষার কুইজ: ' + q;
+  $('res').textContent = ''; $('opts').textContent = '';
+  o.forEach((x, i) => {
+    const b = document.createElement('button');
+    b.textContent = x;
+    b.onclick = () => { $('res').textContent = i === c ? 'সঠিক!' : 'সঠিক উত্তর: ' + o[c]; setTimeout(ask, 1500); };
+    $('opts').append(b);
+  });
+}
+const waitQuiz = () => { $('quiz').hidden = false; ask(); };
+$('start').addEventListener('click', waitQuiz);
+$('next').addEventListener('click', waitQuiz);
+$('stop').addEventListener('click', () => $('quiz').hidden = true);
+s.on('matched', () => $('quiz').hidden = true);
+$('invite').onclick = async () => {
+  const url = location.origin, text = 'রাজশাহী আড্ডায় (১৮+) গল্প করতে আসুন';
+  try {
+    if (navigator.share) await navigator.share({ title: 'রাজশাহী আড্ডা', text, url });
+    else { await navigator.clipboard.writeText(url); $('invite').textContent = 'লিংক কপি হয়েছে'; }
+  } catch (e) {}
+};
+</script></body></html>
